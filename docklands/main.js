@@ -431,7 +431,7 @@ $('tNow').onclick = clockNow;
 // ---------- layers: one module each in layers/ (export default { id, label, on, async init(ctx) -> { object, setVisible(on) } });
 // a module that is missing is skipped. The list is the order in the menu. Skill: docklands-3d-page, "Three.js port".
 // ?layers=a,b loads only those (a layer under development is tested that way before it joins the list; ?layers= loads none)
-const LAYER_IDS = (qs.get('layers') ?? 'trees,ring,walls,bridges,riverbed,floors,under,water,tide,stations,skyline,placenames,registry,keys,search,routes,nightlights,ships,piers,planes,wildlife,wind,weather,windfield,sky-extra,drone,plotter,music,splats,overlays,river,kml,locate,model,xr').split(',').filter(Boolean);
+const LAYER_IDS = (qs.get('layers') ?? 'trees,ring,walls,bridges,riverbed,floors,under,water,tide,stations,skyline,riverside-south,placenames,registry,keys,search,routes,nightlights,ships,piers,planes,wildlife,wind,weather,windfield,sky-extra,drone,plotter,music,splats,overlays,river,kml,locate,model,xr').split(',').filter(Boolean);
 // a test link (?layers=, &planecam=) limits the page: say so, with a link to the full page at the same view (owner,
 // 2026-10-09, opened a close-up link with ?layers=planes and saw no trees or data layers)
 if (qs.has('layers') || qs.has('planecam')) {
