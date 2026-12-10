@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "models": [
+    {
+      "id": "riverside-south",
+      "name": "JPMorgan Riverside South (proposed)",
+      "status": "proposed",
+      "announced": "2026-12-10",
+      "architect": "Foster + Partners",
+      "longitude": -0.026583,
+      "latitude": 51.504111,
+      "altitudeMode": "relativeToGround",
+      "altitude": 0,
+      "heading": 0,
+      "height": 265,
+      "model": "riverside-south.gltf",
+      "source": "https://riverside-south.com/",
+      "site": "https://www.wikidata.org/wiki/Q3496849",
+      "estimates": "Site-centre anchor, footprint, depth, orientation, floor bands and hidden elevations are estimates.",
+      "dimensions": {
+        "baseWidth": 125,
+        "baseDepth": 105,
+        "roofWidth": 40,
+        "roofDepth": 34,
+        "floorBands": 55
+      }
+    }
+  ]
+}
