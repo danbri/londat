@@ -3,7 +3,9 @@
 // these to roam our opendata opensource google earth replacement, with ai apis infusing them with unpredictability".
 // Mesh: each .sexpr file in docklands/sdf/characters/ is evaluated on the CPU (sdf/lucid-mesh.js, Lucid's own distance
 // and colour rules) and meshed by surface nets in a worker (sdf/mesh-worker.js); one mesh per kind, one Mesh per
-// character. The shape is fixed (time 0); the motion (walk, hop, turn, squash) is applied to the whole figure.
+// character. A file whose shapes read $time (only walk-test.sexpr of the six) is also meshed as a cycle of POSES (ANIM
+// below); while the character walks the layer swaps its geometry by walk phase, and when it stands it takes the first pose.
+// The other five are one fixed shape (time 0). The whole-figure motion (walk, hop, turn, squash) applies to all of them.
 // Behaviour, three sources, the newest wins until it runs out:
 //   local  - a seeded random walk: a goal 20-150 m away every few seconds, moods that change now and then;
 //   agent  - the page tools list_characters and steer_character (api.js): any AI or script with the page tools (WebMCP,
@@ -17,6 +19,9 @@ import { WU } from '../water.js';
 import { geoOf, lonLatOf } from '../overlay-kit.js';
 
 const KINDS = ['ring-world', 'puppy', 'pink-elephant', 'hippo-v1', 'draggo2', 'walk-test'];
+// poses per kind for the files that read $time: frames over one cycle of `period` s of the file's own time. walk-test's legs
+// turn by legSwing * sin(time * walkSpeed), walkSpeed 2, so one stride is pi s. One stride = one turn of the walk phase c.ph.
+const ANIM = { 'walk-test': { frames: 8, period: Math.PI, res: 40 } };
 const MOODS = { calm: { v: 1.2, hop: .05, pause: .3 }, curious: { v: 1.8, hop: .08, pause: .45 }, excited: { v: 3.2, hop: .35, pause: .1 }, sleepy: { v: .5, hop: 0, pause: .7 }, grumpy: { v: 1.0, hop: .02, pause: .2 }, playful: { v: 2.4, hop: .25, pause: .2 } };
 const ACTIONS = ['hop', 'spin', 'stop', 'wander', 'follow_view'];
 const TAU = Math.PI * 2, FAR = 1500, DRAW = 2500;
@@ -37,19 +42,22 @@ export default {
     const base = new URL('../sdf/characters/', import.meta.url), worker = new Worker(new URL('../sdf/mesh-worker.js', import.meta.url), { type: 'module' });
     const pending = new Map(); let seq = 0;
     worker.onmessage = ({ data }) => { const p = pending.get(data.id); pending.delete(data.id); if (p) data.error ? p.reject(new Error(data.error)) : p.resolve(data); };
-    const meshOf = text => new Promise((resolve, reject) => { const id = ++seq; pending.set(id, { resolve, reject }); worker.postMessage({ id, text, res: 40 }); });
+    const meshOf = (text, a) => new Promise((resolve, reject) => { const id = ++seq; pending.set(id, { resolve, reject }); worker.postMessage({ id, text, res: 40, frames: a?.frames, period: a?.period, fres: a?.res }); });
     const kinds = new Map(), failed = [];
     const mat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: .55, metalness: .05 });
     async function loadKind(k) {
       try {
-        const text = await (await fetch(new URL(k + '.sexpr', base))).text(), r = await meshOf(text), m = r.mesh;
-        const g = new THREE.BufferGeometry();
-        g.setAttribute('position', new THREE.BufferAttribute(m.positions, 3)); g.setAttribute('normal', new THREE.BufferAttribute(m.normals, 3));
-        g.setAttribute('color', new THREE.BufferAttribute(m.colors, 3)); g.setIndex(new THREE.BufferAttribute(m.indices, 1));
-        // scale so that the figure is SIZE m on its longest side; feet (lowest point) at y = 0, centred in x and z
-        const [b0, b1] = m.bounds, s = SIZE / Math.max(b1[0] - b0[0], b1[1] - b0[1], b1[2] - b0[2]);
-        g.translate(-(b0[0] + b1[0]) / 2, -b0[1], -(b0[2] + b1[2]) / 2); g.scale(s, s, s); g.computeBoundingSphere();
-        kinds.set(k, { geometry: g, title: r.title || k, ms: Math.round(r.ms), height: (b1[1] - b0[1]) * s, file: k + '.sexpr' }); return true;
+        const text = await (await fetch(new URL(k + '.sexpr', base))).text(), r = await meshOf(text, ANIM[k]);
+        const geom = m => { const g = new THREE.BufferGeometry();
+          g.setAttribute('position', new THREE.BufferAttribute(m.positions, 3)); g.setAttribute('normal', new THREE.BufferAttribute(m.normals, 3));
+          g.setAttribute('color', new THREE.BufferAttribute(m.colors, 3)); g.setIndex(new THREE.BufferAttribute(m.indices, 1)); return g; };
+        const list = (r.frames || [r.mesh]).map(geom), g = list[0];
+        // scale so that the figure (the first pose's own vertices, not the padded meshing box) is SIZE m on its longest side,
+        // feet (lowest vertex) at y = 0, centred in x and z; the same transform for every pose, so the poses do not jump
+        g.computeBoundingBox(); const { min: b0, max: b1 } = g.boundingBox, s = SIZE / Math.max(b1.x - b0.x, b1.y - b0.y, b1.z - b0.z);
+        for (const q of list) { q.translate(-(b0.x + b1.x) / 2, -b0.y, -(b0.z + b1.z) / 2); q.scale(s, s, s); q.computeBoundingSphere(); }
+        const bytes = (r.frames || [r.mesh]).reduce((a, m) => a + m.positions.byteLength + m.normals.byteLength + m.colors.byteLength + m.indices.byteLength, 0);
+        kinds.set(k, { geometry: g, poses: list.length > 1 ? list : null, title: r.title || k, ms: Math.round(r.ms), frameMs: r.frameMs ? Math.round(r.frameMs) : null, bytes, height: (b1.y - b0.y) * s, file: k + '.sexpr' }); return true;
       } catch (e) { failed.push(k + ': ' + e.message); console.warn('characters', k, e); return false; }
     }
 
@@ -118,6 +126,8 @@ export default {
       if (c.spin > 0) { const a = Math.min(c.spin, dt * 6); c.yaw += a; c.spin -= a; }
       const hop = (c.action === 'hop' && agent ? .6 : M.hop) * SIZE * Math.abs(Math.sin(c.ph));
       const m = c.mesh; m.position.set(c.x, c.y + hop, c.z); m.rotation.set(0, c.yaw, 0);
+      const P = kinds.get(c.kind).poses;   // a file with its own animation: the pose for this walk phase, the first pose when still
+      if (P) { const g = c.moving && c.pl && c.spin <= 0 ? P[Math.floor((c.ph / TAU % 1 + 1) % 1 * P.length) % P.length] : P[0]; if (m.geometry !== g) m.geometry = g; }
       const sq = 1 + (M.hop ? .08 * Math.sin(c.ph * 2) : .02 * Math.sin(now / 600 + c.ph)); m.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
     }
 
@@ -207,10 +217,10 @@ export default {
     if (BRAIN) { ctx.ui.toggle(`Ask the AI endpoint for moods and words (${new URL(BRAIN, location.href).host})`, false, v => { brainOn = v; nextAsk = 0; }); brainNote = ctx.ui.note('AI endpoint: off. When on, it is sent each character\'s name, mood, position and nearby named places; nothing about you.'); }
     const note = ctx.ui.note('Loading the characters...');
     await Promise.all(KINDS.map(loadKind)); ready = true;
-    const msTxt = [...kinds.values()].map(K => `${K.title} ${K.ms} ms`).join(', ');
+    const msTxt = [...kinds.values()].map(K => `${K.title} ${K.ms} ms${K.poses ? ` (${K.poses.length} poses)` : ''}`).join(', ');
     note.innerHTML = esc(`${COUNT} characters from ${kinds.size} Lucid S-expression files, meshed in this browser (${msTxt}). They walk round the centre of the view and follow it when it moves more than ${FAR / 1000} km. An AI with the page tools steers them (list_characters, steer_character)${BRAIN ? '' : '; add ?charbrain=URL to ask an AI endpoint for moods and words'}.${failed.length ? ' Not loaded: ' + failed.join('; ') : ''}`);
     group.visible = on; worker.terminate();
-    ctx.stats.characters = { kinds: kinds.size, failed };
+    ctx.stats.characters = { kinds: kinds.size, failed, meshes: Object.fromEntries([...kinds].map(([k, K]) => [k, { poses: K.poses ? K.poses.length : 1, ms: K.ms, frameMs: K.frameMs, bytes: K.bytes }])) };
     return { object: group, setVisible, ownUi: true, steer, list: () => chars.map(summary), get on() { return visible; }, moods: Object.keys(MOODS), actions: ACTIONS };
   },
 };

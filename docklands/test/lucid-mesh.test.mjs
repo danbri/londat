@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { sexprToScene } from '../sdf/lucid-sexpr.js';
-import { lucidField, meshField } from '../sdf/lucid-mesh.js';
+import { lucidField, meshField, fieldBounds, usesTime } from '../sdf/lucid-mesh.js';
 
 const dir = new URL('../sdf/characters/', import.meta.url);
 
@@ -27,3 +27,15 @@ for (const file of readdirSync(dir).filter(f => f.endsWith('.sexpr'))) {
     assert.equal(m.positions.length, m.colors.length); assert.ok(m.indices.every(i => i < m.positions.length / 3));
   });
 }
+
+test('time: walk-test.sexpr reads $time and its legs move; the other five do not read it', () => {
+  const docs = Object.fromEntries(readdirSync(dir).filter(f => f.endsWith('.sexpr')).map(f => [f, sexprToScene(readFileSync(new URL(f, dir), 'utf8'))]));
+  assert.deepEqual(Object.keys(docs).filter(f => usesTime(docs[f])), ['walk-test.sexpr']);
+  const d = docs['walk-test.sexpr'], f0 = lucidField(d), f1 = lucidField(d, { time: Math.PI / 4 });   // legSwing * sin(time * 2): 25 degrees at pi/4
+  assert.ok(Math.abs(f0(0, 0, 0)[0] - f1(0, 0, 0)[0]) < 1e-12);                 // the body does not move
+  assert.ok(Math.abs(f0(.35, -.75, .4)[0] - f1(.35, -.75, .4)[0]) > .05);       // near the front left foot it does
+  const b = fieldBounds(f0, 6, 24), m0 = meshField(f0, { res: 24, bounds: b }), m1 = meshField(f1, { res: 24, bounds: b });
+  assert.ok(m0.positions.length !== m1.positions.length || m0.positions.some((v, i) => Math.abs(v - m1.positions[i]) > 1e-4), 'the meshes differ');
+  const p = lucidField(docs['puppy.sexpr']), q = lucidField(docs['puppy.sexpr'], { time: 1 });
+  assert.equal(p(.22, -.3, .4)[0], q(.22, -.3, .4)[0]);                          // a file without $time: time changes nothing
+});

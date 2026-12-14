@@ -2,8 +2,8 @@
 // Input: the JSON form of a Lucid scene (sexprToScene in lucid-sexpr.js). Output: positions, normals, vertex colours and
 // indices in the scene's own units, for a THREE.BufferGeometry. The distance and colour functions follow Lucid's GLSL
 // (lucidleangoose/src/engine/lucid-shape.js and lucid-compiler.js): the same primitives, combiners, rotation order and
-// colour mixing. Surface extraction: naive surface nets on a cubic grid (one vertex per crossing cell). The mesh is
-// fixed at time 0: expressions that use `time` are evaluated at 0.
+// colour mixing. Surface extraction: naive surface nets on a cubic grid (one vertex per crossing cell). `time` is 0 unless
+// values.time is given; usesTime(doc) says whether the shape depends on it (then a cycle of poses is meshed, mesh-worker.js).
 // Not supported (throws, with the node type): plane, repeat, displace, customExpr, select, mat4/quaternion/axis
 // transforms. Skill: docklands-3d-page, "SDF characters".
 
@@ -82,7 +82,7 @@ function combine(type, a, b, k) {
 
 // a scene -> f(x, y, z) = [distance, r, g, b]
 export function lucidField(doc, values = {}) {
-  const scope = new Map([['time', 0]]);
+  const scope = new Map([['time', +values.time || 0]]);
   for (const [n, p] of Object.entries(doc.params || {})) scope.set(n, p.value);
   for (const [n, v] of Object.entries(values)) scope.set(n, v);
   const defs = doc.defs || {};
@@ -121,14 +121,23 @@ export function lucidField(doc, values = {}) {
   return (x, y, z) => visit(doc.root, [x, y, z], scope, null, 0);
 }
 
+// does any expression in the scene (params, defs, root) read $time?
+export function usesTime(doc) {
+  const seen = o => o && typeof o === 'object' && (o.var === 'time' || Object.values(o).some(seen));
+  return seen(doc.root) || seen(doc.defs) || seen(doc.params);
+}
+
+// the occupied box of a field within +-search units (coarse grid of n cells), padded by one coarse cell
+export function fieldBounds(f, search = 6, n = 40) {
+  const h = 2 * search / n; let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+  for (let k = 0; k <= n; k++) for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const x = -search + i * h, y = -search + j * h, z = -search + k * h; if (f(x, y, z)[0] < h) { lo = [Math.min(lo[0], x), Math.min(lo[1], y), Math.min(lo[2], z)]; hi = [Math.max(hi[0], x), Math.max(hi[1], y), Math.max(hi[2], z)]; } }
+  if (lo[0] > hi[0]) fail('empty field within ' + search + ' units');
+  return [lo.map(v => v - h), hi.map(v => v + h)];
+}
+
 // a field -> mesh by surface nets. bounds: [[x0,y0,z0],[x1,y1,z1]] (found by sampling when absent); res: cells on the longest side
 export function meshField(f, { res = 48, bounds = null, search = 6 } = {}) {
-  if (!bounds) {   // coarse search for the occupied box within +-search units, then pad by two fine cells
-    const n = 40, h = 2 * search / n; let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
-    for (let k = 0; k <= n; k++) for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const x = -search + i * h, y = -search + j * h, z = -search + k * h; if (f(x, y, z)[0] < h) { lo = [Math.min(lo[0], x), Math.min(lo[1], y), Math.min(lo[2], z)]; hi = [Math.max(hi[0], x), Math.max(hi[1], y), Math.max(hi[2], z)]; } }
-    if (lo[0] > hi[0]) fail('empty field within ' + search + ' units');
-    bounds = [lo.map(v => v - h), hi.map(v => v + h)];
-  }
+  if (!bounds) bounds = fieldBounds(f, search);   // then padded by two fine cells below
   const [b0, b1] = bounds, size = [0, 1, 2].map(i => b1[i] - b0[i]), cell = Math.max(...size) / res, pad = 2 * cell;
   const o = b0.map(v => v - pad), N = size.map(s => Math.ceil((s + 2 * pad) / cell) + 1), [nx, ny, nz] = N;
   const D = new Float32Array(nx * ny * nz), id = (i, j, k) => i + nx * (j + ny * k);

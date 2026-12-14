@@ -4957,8 +4957,9 @@ Files: `docklands/layers/characters.js` (the layer, id `characters`, on by defau
 How it works:
 - Shape: each .sexpr is parsed in a worker, evaluated with Lucid's own distance and colour rules (lucid-shape.js,
   lucid-compiler.js: lcRotate order z, y, x with the sine sign reversed; a box `:size` is the half size; smooth union mixes
-  colour as well as distance) and meshed by naive surface nets at 40 cells on the longest side. Fixed at time 0. Scaled to
-  `?charsize=` m (default 5) on its longest side, feet at y 0, +z forward. Unsupported nodes throw with the node name:
+  colour as well as distance) and meshed by naive surface nets at 40 cells on the longest side. Scaled to `?charsize=` m
+  (default 5) on the longest side of the first pose's own vertices (since 2026-12-14 evening; before, the padded meshing
+  box, which made figures a little small and lifted the feet up to two coarse cells off the path), feet at y 0, +z forward. Unsupported nodes throw with the node name:
   plane, repeat, displace, customExpr, select, mat4, quaternion and axis rotations. Of 32 files tried from
   `lucidleangoose/lucid-sexpr/` 26 meshed; the failures were displace, repeat, plane and one undeclared variable.
   Cost: 0.3 s (Ring world) to 15 s (csg/chunky-parametric) on the VM's CPU, hence the worker.
@@ -4979,9 +4980,42 @@ How it works:
   drawing while the layer is on and characters are near. They respawn round the view when it moves more than 1.5 km.
 
 Not done: the globe (other cities: Sarajevo, León, Berlin, Stuttgart) has its own loop (`G.onFrame`, log depth); the
-characters are in the model box only. No memory-governor pool yet (6 meshes, under 1 MB). No raymarched close-up: the
-mesh is the only form. Lucid animation (`time`, rigs) is not played; the motion is whole-figure only.
+characters are in the model box only. No memory-governor pool yet (13 geometries, about 0.97 MB). No raymarched close-up:
+the mesh is the only form. Lucid rigs (`rig` blocks) are not played (see "Shape animation").
 
 Checked 2026-12-14 in headless Chromium (WebGL 2 fallback, SwiftShader): 6 kinds load, 8 characters walk on streets near
 West India Docks, a steered character moved 111 m in 25 s, a mock endpoint got 4 requests and the answers showed as
 bubbles, the Line drawing style shows the dragon's outline. Not checked on a phone or a real GPU.
+
+### Shape animation (2026-12-14, evening)
+
+Owner asked whether the characters animate. Before this, each kind was one mesh at time 0: limbs never moved.
+- `lucidField(doc, { time })` evaluates the scene at that time (`$time` was fixed at 0). `usesTime(doc)` says whether any
+  expression reads `$time`. `fieldBounds(f, search, n)` is the coarse box search, now separate.
+- `mesh-worker.js`: for a file that reads `$time`, with `frames` and `period` from the layer's `ANIM` table, it meshes
+  `frames` poses at time = i * period / frames, all in ONE box (the union of coarse boxes, n 24, at four times), so all poses
+  get the same scale and foot offset and swap without a jump. The layer scales and places every pose with the transform of
+  the first pose.
+- Layer: while a character walks (moving, on a path, not spinning) its `mesh.geometry` is the pose for its walk phase,
+  `P[floor(frac(c.ph / 2pi) * frames)]` (one stride per turn of `c.ph`, which also drives the hop); when it stands, pose 0.
+  A geometry swap is a pointer change; no per-frame meshing.
+- Which kinds animate: only `walk-test.sexpr` (its four legs turn by `legSwing * sin(time * walkSpeed)`, walkSpeed 2, so
+  `ANIM['walk-test'] = { frames: 8, period: pi, res: 40 }`). The other five read no `$time` and have no limb parameter:
+  `puppy.sexpr` has `tailWag`, but it turns a y-axis capsule about its own y axis (and by at most 0.5 degrees, Lucid angles
+  are degrees), so it changes nothing visible; hippo, pink elephant, ring world have only size, smoothness and colour
+  parameters; draggo2 has `eyeGlow` (colour only). No walk wobble was added: it would need new character art. None of the
+  six has a `rig` block, so Lucid Goose's `lucid-rig.js` (`createLucidState(doc).step(dt)`) was not vendored; note it
+  imports `lucid-dynamics.js`, so it is not a single file. To add an animated kind: a file whose limbs read `$time`, and a
+  line in `ANIM`. Checked candidates in `lucidleangoose/lucid-sexpr/`: wolf (displace), snowman (repeat) and chunky-walk
+  (physics variables) do not mesh here.
+- Costs, measured 2026-12-14: Node on the VM, 8 poses at 40 cells: 555 ms box search + 375 ms per pose, 417 KB (1,075
+  vertices, 2,148 triangles per pose). Headless Chromium worker: 4.3 s for walk-test (475 ms per pose), against 0.2-0.9 s
+  for each static kind; total geometry for the six kinds 0.97 MB (walk-test 417 KB, ring world 242 KB, the rest 51-106 KB).
+  `ctx.stats.characters.meshes` gives poses, ms, frameMs and bytes per kind. At 32 cells: 247 ms per pose, 263 KB.
+- Test: `docklands/test/lucid-mesh.test.mjs` "time": only walk-test reads `$time`; at time pi/4 the body distance is the
+  same and the distance near the front left foot differs; the two meshes differ; puppy does not change with time.
+- Checked in headless Chromium (WebGL 2 fallback, SwiftShader), `?layers=characters,trees`, set_time 12:00Z: the walk-test
+  character's mesh took all 8 pose geometries within 6 s of walking; two of them, cloned 4 m above the street and rendered
+  by the page, show the legs straight (pose 0) and in diagonal pairs swung fore and aft (pose 2). In the follow camera at
+  4 fps the figure is small and the legs were hard to see; in one side view its legs were hidden behind a raised kerb or
+  podium face (the path's y is lower than the deck it is on there; not looked into). Not checked on a phone or a real GPU.
