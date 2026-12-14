@@ -1,0 +1,10 @@
+(scene "Ring world"
+  :version "1.0"
+  (camera :distance 5.36 :phi 1.246 :theta 0.383)
+  (params
+    (radius :type scalar :value 1.465 :min 0.1 :max 1.841)
+    (ocean :type color3 :value [0.2363 1.107 -0.033]))
+  (root
+    (union
+      (sphere :r $radius :color $ocean)
+      (torus :major 1.42 :minor 0.094 :color [1 0.53 0.21] :rotate [12 0 22]))))

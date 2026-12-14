@@ -4941,3 +4941,47 @@ Named-view destinations resolve near the CAMERA EYE, not look target; place/poin
 Independent review fixed unsafe huge-coordinate loops, vertical overflow and controls clamping. Checked mode rejects alternate pixel/globe/XR/drone/follow cameras, autoRotate and damping. Camera setting changes interrupt; real owner controls are preserved, incompatible rotation/damping cancellation restores ordinary navigation. Full suite185pass/1skip (186total); npm run check passes. Actual Chrome city playback passed at VZ1 andVZ3 with source/speed/connector/gaze/named-view assertions and zero pageerrors. Later owner gates covered by3pure tests, not another browser run. Screenshot is illustrative only: HUD/render may be stale after fixture restoration; exact physical played eye was separately asserted clear (about7.6m above terrain in captured test record).
 
 Usage/documentation: https://github.com/danbri/londat/blob/main/docs/city-flight-routing.md ; Menu→Views→Access→Cinematic flight→City roads. Default named-view may have no nearby road; use the documented low-road starting share link and explicit city destination. No automatic image-aesthetic or sun/moon shot choice is claimed; concrete sky research/limitations are appended to that document.
+
+## SDF characters (2026-12-14)
+
+Owner, 2026-12-14, with `Ring-world.sexpr` from Lucid Goose: "Example sdf character. I want these to roam our opendata
+opensource google earth replacement, with ai apis infusing them with unpredictability".
+
+Files: `docklands/layers/characters.js` (the layer, id `characters`, on by default, Menu > Layers, group `layers/sim`),
+`docklands/sdf/lucid-sexpr.js` (vendored unchanged from glitchcan-minigam `lucidleangoose/src/engine/lucid-sexpr.js`),
+`docklands/sdf/lucid-mesh.js` (CPU evaluator and surface-nets mesher, no imports), `docklands/sdf/mesh-worker.js`,
+`docklands/sdf/characters/*.sexpr` (six figures; five copied from `lucidleangoose/lucid-sexpr/`), the page tools
+`list_characters` and `steer_character` (api.js, API 1.13.0), `cwplans/tools/character-brain.mjs` (optional AI endpoint),
+`docklands/test/lucid-mesh.test.mjs` (in `npm test`).
+
+How it works:
+- Shape: each .sexpr is parsed in a worker, evaluated with Lucid's own distance and colour rules (lucid-shape.js,
+  lucid-compiler.js: lcRotate order z, y, x with the sine sign reversed; a box `:size` is the half size; smooth union mixes
+  colour as well as distance) and meshed by naive surface nets at 40 cells on the longest side. Fixed at time 0. Scaled to
+  `?charsize=` m (default 5) on its longest side, feet at y 0, +z forward. Unsupported nodes throw with the node name:
+  plane, repeat, displace, customExpr, select, mat4, quaternion and axis rotations. Of 32 files tried from
+  `lucidleangoose/lucid-sexpr/` 26 meshed; the failures were displace, repeat, plane and one undeclared variable.
+  Cost: 0.3 s (Ring world) to 15 s (csg/chunky-parametric) on the VM's CPU, hence the worker.
+- Motion: on the model's OSM footpaths and roads (`A.lines` k `foot` or `road`, not tunnels), as the pixel-style walkers
+  (styles.js). At a polyline end the character takes another polyline that starts within 8 m, else turns back. With a
+  goal, it takes the joining polyline whose far end is nearest the goal (greedy, not a route search; it can stall in a
+  cul-de-sac). Height from the path's own y (bridges right). Why paths and not straight lines: `groundAt` is the terrain
+  without buildings, so the first version (straight to random goals) walked through buildings.
+- Behaviour sources, newest wins until `until`: local (seeded random walk, moods calm/curious/excited/sleepy/grumpy/
+  playful, every 3-12 s), agent (steer_character, default 60 s, at most 600 s), ai (the endpoint, 30 s).
+- AI: no key in the page. `?charbrain=URL` adds a menu tick; only after the tick does the page POST, one character every
+  15 s, with its name, kind, mood, doing, said, lon/lat and features_at near it (public OSM/Wikidata names). The visitor's
+  own location is never sent. `character-brain.mjs` calls the Claude Messages API (Sonnet by default; no Haiku without the
+  owner's agreement) with the key from the environment; it has not been run against the API yet (no key in the session).
+- Drawing: one Mesh per character, MeshStandardNodeMaterial with vertex colours, `layers.enable(7)` so the Line drawing and
+  Vector CRT styles draw its edges (checked in Line drawing). Speech bubbles are DOM, hidden in the pixel style. The page
+  draws on demand, so the layer calls `ctx.draw()` each frame while a character is within 2.5 km of the eye: continuous
+  drawing while the layer is on and characters are near. They respawn round the view when it moves more than 1.5 km.
+
+Not done: the globe (other cities: Sarajevo, León, Berlin, Stuttgart) has its own loop (`G.onFrame`, log depth); the
+characters are in the model box only. No memory-governor pool yet (6 meshes, under 1 MB). No raymarched close-up: the
+mesh is the only form. Lucid animation (`time`, rigs) is not played; the motion is whole-figure only.
+
+Checked 2026-12-14 in headless Chromium (WebGL 2 fallback, SwiftShader): 6 kinds load, 8 characters walk on streets near
+West India Docks, a steered character moved 111 m in 25 s, a mock endpoint got 4 requests and the answers showed as
+bubbles, the Line drawing style shows the dragon's outline. Not checked on a phone or a real GPU.

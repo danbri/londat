@@ -1,0 +1,39 @@
+(scene "Walk Cycle Test"
+  :subtitle "Simple quadruped animation rig"
+  :version "1.0"
+  :author "LCD-002"
+  :description "Minimal quadruped for testing walk cycle animation transforms"
+  (camera :distance 6 :phi 0.3 :theta 0.3 :target [0 0 0])
+  (params
+    (walkSpeed :value 2 :min 0 :max 8 :desc "Walk cycle speed")
+    (legSwing :value 25 :min 0 :max 45 :desc "Leg swing angle (degrees)")
+    (bodyColor :value [0.5 0.45 0.4] :type color3 :desc "Body color"))
+  (root
+    (union
+      (material
+        :comment "BODY - simple barrel"
+        :color $bodyColor
+        (smoothUnion
+          :k 0.15
+          (ellipsoid :radii [0.5 0.4 0.8])
+          (ellipsoid :radii [0.3 0.25 0.3] :translate [0 0.1 0.9])))
+      (transform
+        :comment "FRONT LEFT LEG - animated"
+        :translate [0.35 -0.3 0.4]
+        :rotate [(mul $legSwing (sin (mul $time $walkSpeed))) 0 0]
+        (material :color [0.4 0.35 0.3] (capsule :h 0.5 :r 0.08)))
+      (transform
+        :comment "FRONT RIGHT LEG - opposite phase"
+        :translate [-0.35 -0.3 0.4]
+        :rotate [(mul $legSwing (mul -1 (sin (mul $time $walkSpeed)))) 0 0]
+        (material :color [0.4 0.35 0.3] (capsule :h 0.5 :r 0.08)))
+      (transform
+        :comment "REAR LEFT LEG - same phase as front right (diagonal)"
+        :translate [0.35 -0.3 -0.4]
+        :rotate [(mul $legSwing (mul -1 (sin (mul $time $walkSpeed)))) 0 0]
+        (material :color [0.4 0.35 0.3] (capsule :h 0.5 :r 0.08)))
+      (transform
+        :comment "REAR RIGHT LEG - same phase as front left (diagonal)"
+        :translate [-0.35 -0.3 -0.4]
+        :rotate [(mul $legSwing (sin (mul $time $walkSpeed))) 0 0]
+        (material :color [0.4 0.35 0.3] (capsule :h 0.5 :r 0.08))))))

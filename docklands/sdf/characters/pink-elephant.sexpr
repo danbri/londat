@@ -1,0 +1,53 @@
+(scene "Pink Elephant"
+  :subtitle "Parametric quadruped - elephant preset"
+  :version "1.0"
+  (camera :distance 14 :phi 0.35 :theta 0.3 :target [0 0 0])
+  :notes "Generic quadruped body plan from yeti web components, configured as a pink elephant."
+  (params
+    (smooth :value 0.25 :type scalar :min 0.05 :max 0.5 :desc "Smooth union blending")
+    (bodyColor :value [1 0.75 0.8] :type color3 :desc "Body color (pink)"))
+  (root
+    (smoothUnion
+      :k $smooth
+      (ellipsoid :comment "Body core" :radii [0.9 0.85 1.2] :color $bodyColor)
+      (ellipsoid :comment "Rump" :radii [0.85 0.8 0.7] :color $bodyColor :translate [0 0 -1.1])
+      (ellipsoid :comment "Head" :radii [0.5 0.48 0.45] :color $bodyColor :translate [0 0.3 1.4])
+      (ellipsoid :comment "Trunk (snout)" :radii [0.12 0.1 0.5] :color $bodyColor :translate [0 -0.1 1.9])
+      (sphere :comment "Trunk tip" :r 0.08 :color [0.15 0.12 0.12] :translate [0 -0.3 2.3])
+      (ellipsoid
+        :comment "Ear L - elephant big floppy ears"
+        :radii [0.5 0.6 0.08]
+        :color $bodyColor
+        :translate [0.55 0.35 1.2]
+        :rotate [0 0.3 0])
+      (ellipsoid
+        :comment "Ear R"
+        :radii [0.5 0.6 0.08]
+        :color $bodyColor
+        :translate [-0.55 0.35 1.2]
+        :rotate [0 -0.3 0])
+      (roundCone :comment "Front leg L" :r1 0.25 :r2 0.2 :h 0.9 :color $bodyColor :translate [0.45 -1 0.5])
+      (roundCone :comment "Front leg R" :r1 0.25 :r2 0.2 :h 0.9 :color $bodyColor :translate [-0.45 -1 0.5])
+      (roundCone
+        :comment "Back leg L"
+        :r1 0.25
+        :r2 0.2
+        :h 0.85
+        :color $bodyColor
+        :translate [0.45 -0.95 -0.9]
+        :rotate [0.05 0 0])
+      (roundCone
+        :comment "Back leg R"
+        :r1 0.25
+        :r2 0.2
+        :h 0.85
+        :color $bodyColor
+        :translate [-0.45 -0.95 -0.9]
+        :rotate [0.05 0 0])
+      (capsule
+        :comment "Tail - short elephant tail"
+        :h 0.5
+        :r 0.06
+        :color $bodyColor
+        :translate [0 0.1 -1.7]
+        :rotate [-0.2 0 0]))))

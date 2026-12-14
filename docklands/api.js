@@ -23,7 +23,7 @@ import { sampleCityRoute } from './city-route.js';
 import { cityCameraConflict, canRestoreFlightControls } from './city-camera-gate.js';
 import { projectSubject, scoreComposition } from './cinematic-composition.js';
 
-export const API_VERSION = '1.12.0';   // The page tools also go to the frame that holds the page, by postMessage (frame-bridge.js).
+export const API_VERSION = '1.13.0';   // The page tools also go to the frame that holds the page, by postMessage (frame-bridge.js).
 // 1.9.1: stateful acceleration nudges and independent gaze; existing checked sweeps remain separate.
 // 1.4.0 (2026-10-23): the app is called moglob: getView().app and .quality, describeView().app, .quality and .memory (the memory governor's budget, use and tier; governor.js); memory()
 // 1.3.0 (2026-10-22): getView().weather and describeView().weather: the live weather of the place in view only (wind, cloud, METAR station, a water current only where the place has one; issue #12)
@@ -679,6 +679,12 @@ export function init(H) {
     { name: 'get_script_preference', description: 'Which scripts names are shown in: "latin" (the default: names in Latin script only; a name in another script, such as Cyrillic, shows only where the data also has it in Latin script, else no name is shown; no transliteration) or "all".', readOnly: true, inputSchema: { type: 'object', properties: {} }, run: () => ({ scripts: getScriptPreference() }) },
     { name: 'set_script_preference', description: 'Show names in Latin script only ("latin", the default) or in every script ("all"). Applies to every label, card, search result and description at once, and is kept in this browser (Menu > Look > Names in Latin script only).', readOnly: false,
       inputSchema: { type: 'object', properties: { scripts: P('string', 'latin or all', { enum: ['latin', 'all'] }) }, required: ['scripts'] }, run: a => ({ scripts: setScriptPreference(a.scripts) }) },
+    { name: 'list_characters', description: 'The SDF characters that roam the detailed model round the view (layer "characters"): id, name, kind, WGS84 position, mood, what each is doing, what it last said, and what steers it (its own random walk, a page tool, or the AI endpoint). Empty when the layer is off or the view is on the globe.', readOnly: true, inputSchema: { type: 'object', properties: {} },
+      run: () => { const C = H.layers.characters; return C && C.api.on ? { characters: C.api.list(), moods: C.api.moods, actions: C.api.actions } : { characters: [], note: 'the characters layer is off or not loaded (set_layer characters on; detailed model only)' }; } },
+    { name: 'steer_character', description: 'Steer one SDF character for a while (default 60 s, at most 600 s); then it goes back to its own random walk. Any of: a goal (lon, lat within 5 km, or east_m and north_m from where it stands), a mood, a line to say (at most 160 characters, shown in a bubble above it), an action (hop, spin, stop, wander, follow_view). Ids from list_characters.', readOnly: false,
+      inputSchema: { type: 'object', properties: { id: P('string', 'Character id (c1, c2 ...) or name'), lon: P('number', 'Goal longitude, WGS84 degrees'), lat: P('number', 'Goal latitude, WGS84 degrees'), east_m: P('number', 'Goal: metres east of where it stands'), north_m: P('number', 'Goal: metres north of where it stands'),
+        mood: P('string', 'Mood', { enum: ['calm', 'curious', 'excited', 'sleepy', 'grumpy', 'playful'] }), say: P('string', 'A line to say, at most 160 characters'), action: P('string', 'Action', { enum: ['hop', 'spin', 'stop', 'wander', 'follow_view'] }), duration_s: P('number', 'How long the steering lasts, 1 to 600 seconds (default 60)') }, required: ['id'] },
+      run: a => { const C = H.layers.characters; if (!C || !C.api.on) throw new Error('the characters layer is off or not loaded'); return C.api.steer(a, 'agent'); } },
     { name: 'share_link', description: 'A link that opens this page at the current view, time and selected building.', readOnly: true, inputSchema: { type: 'object', properties: {} }, run: () => ({ url: shareLink() }) },
   ];
   async function callTool(name, args) { const t = TOOLS.find(x => x.name === name); if (!t) throw new Error('unknown tool ' + name); return latinOut(await t.run(args || {})); }
