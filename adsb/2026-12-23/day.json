@@ -1,0 +1,135 @@
+{
+ "date": "2026-12-23",
+ "weekday": "Wed",
+ "legs": 6433,
+ "aircraft_legs_identified": 4781,
+ "legs_type_only": 1652,
+ "aircraft_in_area": 1897,
+ "traces_read": 55246,
+ "points": 801788,
+ "bytes": 4648574,
+ "hours": [
+  {
+   "h": 0,
+   "legs": 58,
+   "bytes": 21540
+  },
+  {
+   "h": 1,
+   "legs": 35,
+   "bytes": 15099
+  },
+  {
+   "h": 2,
+   "legs": 38,
+   "bytes": 9993
+  },
+  {
+   "h": 3,
+   "legs": 44,
+   "bytes": 13881
+  },
+  {
+   "h": 4,
+   "legs": 51,
+   "bytes": 24392
+  },
+  {
+   "h": 5,
+   "legs": 98,
+   "bytes": 52954
+  },
+  {
+   "h": 6,
+   "legs": 311,
+   "bytes": 197387
+  },
+  {
+   "h": 7,
+   "legs": 423,
+   "bytes": 257848
+  },
+  {
+   "h": 8,
+   "legs": 478,
+   "bytes": 295834
+  },
+  {
+   "h": 9,
+   "legs": 521,
+   "bytes": 294226
+  },
+  {
+   "h": 10,
+   "legs": 594,
+   "bytes": 299069
+  },
+  {
+   "h": 11,
+   "legs": 615,
+   "bytes": 304440
+  },
+  {
+   "h": 12,
+   "legs": 582,
+   "bytes": 333897
+  },
+  {
+   "h": 13,
+   "legs": 515,
+   "bytes": 282732
+  },
+  {
+   "h": 14,
+   "legs": 475,
+   "bytes": 278259
+  },
+  {
+   "h": 15,
+   "legs": 454,
+   "bytes": 286028
+  },
+  {
+   "h": 16,
+   "legs": 446,
+   "bytes": 284115
+  },
+  {
+   "h": 17,
+   "legs": 428,
+   "bytes": 281155
+  },
+  {
+   "h": 18,
+   "legs": 409,
+   "bytes": 245715
+  },
+  {
+   "h": 19,
+   "legs": 413,
+   "bytes": 249694
+  },
+  {
+   "h": 20,
+   "legs": 415,
+   "bytes": 230558
+  },
+  {
+   "h": 21,
+   "legs": 343,
+   "bytes": 193064
+  },
+  {
+   "h": 22,
+   "legs": 295,
+   "bytes": 145670
+  },
+  {
+   "h": 23,
+   "legs": 132,
+   "bytes": 51024
+  }
+ ],
+ "source": "https://github.com/adsblol/globe_history_2026/releases/tag/v2026.12.23-planes-readsb-prod-0",
+ "built": "2026-12-24T12:50:53.642Z"
+}
