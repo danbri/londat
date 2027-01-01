@@ -1,0 +1,95 @@
+{
+ "v": 1,
+ "generated": "2026-12-31T13:31:38.080Z",
+ "tool": "cwplans/tools/fetch-adsb-cache.mjs (danbri/londat)",
+ "source": "adsb.lol daily history, GitHub releases adsblol/globe_history_<year>, tag v<YYYY.MM.DD>-planes-readsb-prod-0 (readsb trace_full files)",
+ "licence": "ODbL 1.0 (https://opendatacommons.org/licenses/odbl/1-0/); feeder data CC0. Attribution: Aircraft: © adsb.lol contributors, ODbL",
+ "area": {
+  "lat": 51.505,
+  "lon": -0.02,
+  "radius_nm": 25
+ },
+ "thinning": "points at most 1 a second; above 15000 ft at most 1 a minute",
+ "privacy": "callsign only for operator ICAO callsigns without LADD/PIA flags and with an ICAO address; every other leg has an anonymous key and its type only; no registration, owner or squawk is kept",
+ "path": "adsb/<date>/<HH>.json.gz (UTC hour; legs overlapping the hour, with 2 minutes before for trails)",
+ "days": [
+  {
+   "date": "2026-12-25",
+   "weekday": "Fri",
+   "legs": 3162,
+   "aircraft_legs_identified": 2234,
+   "legs_type_only": 928,
+   "aircraft_in_area": 1009,
+   "traces_read": 35267,
+   "points": 435693,
+   "bytes": 2339912,
+   "source": "https://github.com/adsblol/globe_history_2026/releases/tag/v2026.12.25-planes-readsb-prod-0",
+   "built": "2026-12-26T11:57:50.386Z"
+  },
+  {
+   "date": "2026-12-26",
+   "weekday": "Sat",
+   "legs": 6116,
+   "aircraft_legs_identified": 4708,
+   "legs_type_only": 1408,
+   "aircraft_in_area": 1789,
+   "traces_read": 54960,
+   "points": 752024,
+   "bytes": 4319491,
+   "source": "https://github.com/adsblol/globe_history_2026/releases/tag/v2026.12.26-planes-readsb-prod-0",
+   "built": "2026-12-27T12:09:11.775Z"
+  },
+  {
+   "date": "2026-12-27",
+   "weekday": "Sun",
+   "legs": 6982,
+   "aircraft_legs_identified": 5273,
+   "legs_type_only": 1709,
+   "aircraft_in_area": 1970,
+   "traces_read": 59516,
+   "points": 836309,
+   "bytes": 4856808,
+   "source": "https://github.com/adsblol/globe_history_2026/releases/tag/v2026.12.27-planes-readsb-prod-0",
+   "built": "2026-12-28T14:53:36.308Z"
+  },
+  {
+   "date": "2026-12-28",
+   "weekday": "Mon",
+   "legs": 6828,
+   "aircraft_legs_identified": 5163,
+   "legs_type_only": 1665,
+   "aircraft_in_area": 1856,
+   "traces_read": 59097,
+   "points": 819236,
+   "bytes": 4709013,
+   "source": "https://github.com/adsblol/globe_history_2026/releases/tag/v2026.12.28-planes-readsb-prod-0",
+   "built": "2026-12-29T14:01:18.265Z"
+  },
+  {
+   "date": "2026-12-29",
+   "weekday": "Tue",
+   "legs": 6276,
+   "aircraft_legs_identified": 4720,
+   "legs_type_only": 1556,
+   "aircraft_in_area": 1786,
+   "traces_read": 61722,
+   "points": 813637,
+   "bytes": 4683142,
+   "source": "https://github.com/adsblol/globe_history_2026/releases/tag/v2026.12.29-planes-readsb-prod-0",
+   "built": "2026-12-30T13:12:44.308Z"
+  },
+  {
+   "date": "2026-12-30",
+   "weekday": "Wed",
+   "legs": 6366,
+   "aircraft_legs_identified": 4725,
+   "legs_type_only": 1641,
+   "aircraft_in_area": 1855,
+   "traces_read": 61968,
+   "points": 780191,
+   "bytes": 4470343,
+   "source": "https://github.com/adsblol/globe_history_2026/releases/tag/v2026.12.30-planes-readsb-prod-0",
+   "built": "2026-12-31T13:31:38.080Z"
+  }
+ ]
+}
